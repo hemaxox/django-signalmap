@@ -28,10 +28,10 @@ def update_inventory(sender, order_id, status, **kwargs):
     print(f"Update inventory for Order {order_id} after status {status}.")
 
 # Define another custom signal for testing.
-order_processed = Signal()
-order_processed.name = "data_imported"
+data_imported = Signal()
+data_imported.name = "data_imported"
 
 # Receiver for data_imported.
-@receiver(order_processed)
+@receiver(data_imported)
 def log_import(sender, data_source, **kwargs):
     print(f"Data imported from {data_source}.")
