@@ -1,18 +1,44 @@
-# django_signalmap/management/commands/signalmap.py
+from django.core.management.base import BaseCommand, CommandError
 
-from django.core.management.base import BaseCommand
-from django_signalmap.tracker import SIGNAL_MAP
+from django_signalmap.discovery import discover_bindings
+from django_signalmap.formatting import format_bindings
+
 
 class Command(BaseCommand):
-    help = 'Prints a map of Django signals and their connected receivers.'
+    help = "List live Django signal receivers, senders, and source locations."
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--format",
+            dest="output_format",
+            choices=("text", "json"),
+            default="text",
+            help="Output format. Defaults to text.",
+        )
+        parser.add_argument(
+            "--signal",
+            dest="signal_filter",
+            help="Only include signals whose name contains this value.",
+        )
+        parser.add_argument(
+            "--sender",
+            dest="sender_filter",
+            help="Only include receivers whose sender label contains this value.",
+        )
+        parser.add_argument(
+            "--hide-django",
+            action="store_true",
+            help="Hide receivers defined in Django itself.",
+        )
 
     def handle(self, *args, **options):
-        if not SIGNAL_MAP:
-            self.stdout.write("No signal connections have been tracked yet.")
-            return
-        
-        for signal, receivers in SIGNAL_MAP.items():
-            self.stdout.write(f"Signal: {signal}")
-            for receiver in receivers:
-                self.stdout.write(f"  -> Receiver: {receiver}")
-            self.stdout.write("")
+        output_format = options["output_format"]
+        if output_format not in {"text", "json"}:
+            raise CommandError("Format must be 'text' or 'json'.")
+
+        bindings = discover_bindings(
+            signal_filter=options.get("signal_filter"),
+            sender_filter=options.get("sender_filter"),
+            hide_django=options.get("hide_django", False),
+        )
+        self.stdout.write(format_bindings(bindings, output_format), ending="")
